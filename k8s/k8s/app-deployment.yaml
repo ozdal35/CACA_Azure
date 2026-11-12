@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pizzawsb-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pizzawsb-app
+  template:
+    metadata:
+      labels:
+        app: pizzawsb-app
+    spec:
+      containers:
+      - name: pizzawsb-app
+        image: ghcr.io/meritorewak/caca_azure:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: PORT
+          value: "5000"
+        - name: DATABASE_URL
+          value: "postgresql+psycopg2://postgres:haslo123@postgres-db:5432/pizzawsb"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pizzawsb-app
+spec:
+  type: LoadBalancer 
+  selector:
+    app: pizzawsb-app
+  ports:
+    - port: 80        
+      targetPort: 5000

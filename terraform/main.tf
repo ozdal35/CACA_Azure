@@ -43,7 +43,7 @@ provider "render" {
 # ==========================================
 
 resource "render_postgres" "db" {
-  name    = "wsbpizza-pgdb2"
+  name    = "wsbpizza-pgdb"
   plan    = "free"
   version = "18"
   region  = "frankfurt"
