@@ -23,3 +23,8 @@ output "database_internal_url" {
   value       = render_postgres.db.connection_info.internal_connection_string
   sensitive   = true
 }
+
+output "env_group_id" {
+  description = "Render environment group holding APP_VERSION"
+  value       = render_env_group.app.id
+}

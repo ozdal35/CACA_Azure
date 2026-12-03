@@ -1,0 +1,22 @@
+$ curl -s https://sportwsb-app.onrender.com/version
+{
+  "app_version": "1.1"
+}
+
+$ curl -s https://sportwsb-app.onrender.com/health
+{
+  "database": "connected",
+  "status": "ok"
+}
+
+$ curl -s https://sportwsb-app.onrender.com/ | grep -oE 'version [0-9.]+|Clear cart'
+Clear cart
+version 1.1
+
+$ node cart_test.js https://sportwsb-app.onrender.com 1.1   (Playwright browser test on the live site)
+footer: SportWSB · version 1.1
+after adding Football + Yoga Mat: ["Football 129.00 PLN Remove","Yoga Mat 89.00 PLN Remove"] | total 218.00 PLN
+after removing Football:          ["Yoga Mat 89.00 PLN Remove"] | total 89.00 PLN
+after adding Dumbbells:           ["Yoga Mat 89.00 PLN Remove","Dumbbells 2x5 kg 119.00 PLN Remove"] | total 208.00 PLN
+after Clear cart:                 ["Cart is empty"] | total 0.00 PLN | Place Order disabled=true
+RESULT: remove PASS, clear PASS, footer version 1.1 PASS

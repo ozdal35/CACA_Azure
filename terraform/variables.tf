@@ -52,5 +52,5 @@ variable "image_tag" {
 variable "app_version" {
   description = "Value of the APP_VERSION env var shown in the app footer and on /version"
   type        = string
-  default     = "1.0"
+  default     = "1.1"
 }

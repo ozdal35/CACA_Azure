@@ -1,0 +1,16 @@
+$ terraform plan   (drift check after update)
+No changes. Your infrastructure matches the configuration.
+
+$ terraform state list
+render_env_group.app
+render_env_group_link.app
+render_postgres.db
+render_web_service.app
+
+$ terraform output
+database_id = "dpg-dc8eun6c6qcc73eqlb3g-a"
+database_internal_url = <sensitive>
+database_name = "sportwsb-pgdb"
+env_group_id = "evg-dc8f7g7avr4c73bijf2g"
+service_id = "srv-dc8f7gfavr4c73bijg50"
+service_url = "https://sportwsb-app.onrender.com"

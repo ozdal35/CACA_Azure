@@ -13,7 +13,7 @@ The goal of this lab was to deploy the same containerised web application in two
 1. **Infrastructure as Code with Terraform** – create a managed PostgreSQL database and a web service on the **Render** cloud platform from code, change it in place, and destroy it.
 2. **Kubernetes** – describe the application and its database as Kubernetes manifests, run them on a multi-node cluster (Killercoda), and test three core Kubernetes features: **self-healing**, **scaling** and **rolling updates**.
 
-The application is **SportWSB**, a small online **sports equipment store**. It is written in Python/Flask, uses SQLAlchemy + psycopg2 to talk to PostgreSQL, and lists products such as a football, basketball, running shoes, tennis racket, yoga mat, dumbbells, cycling helmet and swimming goggles. Each product has a name, category, short description and price; customers can search, filter by category and add products to a cart.
+The application is **SportWSB**, a small online **sports equipment store**. It is written in Python/Flask, uses SQLAlchemy + psycopg2 to talk to PostgreSQL, and lists products such as a football, basketball, running shoes, tennis racket, yoga mat, dumbbells, cycling helmet and swimming goggles. Each product has a name, category, short description and price; customers can search, filter by category, add products to a cart, remove single items from the cart ("Remove") or empty it ("Clear cart"). The cart lives in the browser (JavaScript), the order is sent to `/order`.
 
 | Item | Value |
 |---|---|
@@ -41,22 +41,35 @@ The Terraform code is in `terraform/`:
 |---|---|
 | `providers.tf` | Terraform ≥ 1.9, provider `render-oss/render` `~> 1.9` (v1.9.1 installed); API key and owner ID come from variables; `wait_for_deploy_completion = true` |
 | `variables.tf` | `render_api_key` (sensitive), `render_owner_id`, `region` = `frankfurt`, `db_name` = `sportwsb-pgdb`, `postgres_version` = `18`, `service_name` = `sportwsb-app`, image URL/tag, `app_version` = `1.0` |
-| `main.tf` | `render_postgres.db` (plan `free`, PostgreSQL 18, Frankfurt) and `render_web_service.app` (plan `free`, Frankfurt, Docker image `ghcr.io/ozdal35/caca_azure:latest`, health check `/health`) |
-| `outputs.tf` | service URL and ID, database name and ID, internal connection string (marked **sensitive**) |
+| `main.tf` | `render_postgres.db` (plan `free`, PostgreSQL 18, Frankfurt), `render_web_service.app` (plan `free`, Frankfurt, Docker image `ghcr.io/ozdal35/caca_azure:latest`, health check `/health`), `render_env_group.app` (holds `APP_VERSION`) and `render_env_group_link.app` (links the group to the service) |
+| `outputs.tf` | service URL and ID, database name and ID, env group ID, internal connection string (marked **sensitive**) |
 | `terraform.tfvars.example` | placeholders only; the real `terraform.tfvars` is git-ignored |
 
-The web service gets three environment variables:
+The web service gets `DATABASE_URL` and `PORT` directly, and `APP_VERSION` through a linked environment group (reason in section 2.3):
 
 ```hcl
-DATABASE_URL = {
-  value = replace(
-    render_postgres.db.connection_info.internal_connection_string,
-    "/^postgres(ql)?:\\/\\//",
-    "postgresql+psycopg2://"
-  )
+# render_web_service.app
+env_vars = {
+  DATABASE_URL = {
+    value = replace(
+      render_postgres.db.connection_info.internal_connection_string,
+      "/^postgres(ql)?:\\/\\//",
+      "postgresql+psycopg2://"
+    )
+  }
+  PORT = { value = "5000" }
 }
-PORT        = { value = "5000" }
-APP_VERSION = { value = var.app_version }
+
+resource "render_env_group" "app" {
+  name     = "${var.service_name}-env"
+  env_vars = { APP_VERSION = { value = var.app_version } }
+}
+
+resource "render_env_group_link" "app" {
+  env_group_id = render_env_group.app.id
+  service_ids  = [render_web_service.app.id]
+  lifecycle { ignore_changes = [env_group_id] }
+}
 ```
 
 Render returns a `postgresql://…` URL, but SQLAlchemy with psycopg2 expects `postgresql+psycopg2://…`. The `replace()` function with a regular expression rewrites only the scheme, so the rest of the URL (user, password, host, database) is passed through unchanged. Because `DATABASE_URL` references the database resource, Terraform knows it must create the database **before** the web service.
@@ -147,20 +160,77 @@ version 1.0
 
 ### 2.3 In-place update
 
-An in-place update changes an existing resource without deleting and recreating it.
+An in-place update changes an existing resource without deleting and recreating it. The test was: change `APP_VERSION` from `1.0` to `1.1` (the version is visible in the page footer and on `/version`).
 
-- Changing the **database name** (`sportwsb-pgdb` → another name) is in-place for the database, but the provider then marks the computed `connection_info` as "known after apply". This also flags the web service's `DATABASE_URL` as changing, so the plan shows **"0 to add, 2 to change, 0 to destroy"** – still in-place, but two resources.
-- Changing the **`APP_VERSION` environment variable** (`1.0` → `1.1`) touches only the web service, so the plan shows exactly **"0 to add, 1 to change, 0 to destroy"**. This was used for the in-place update test.
+**Problem found.** The first attempt (with `APP_VERSION` set directly on the web service) gave the expected plan "0 to add, 1 to change, 0 to destroy", but the apply failed:
 
-_Plan and apply output: TODO – filled in after the update step (`docs/outputs/08_*`, `09_*`)._
+```
+render_web_service.app: Modifying... [id=srv-dc8ev22jnfac73dm64cg]
 
-[SCREENSHOT: terraform plan – "~ update in-place", "Plan: 0 to add, 1 to change, 0 to destroy"]
+Error: Error updating service
+
+Could not update service, unexpected error: could not update service:
+maintenance mode can only be configured for non-free tier services
+```
+
+Reading the provider source code (render-oss/render v1.9.1, the same in v1.6–v1.8) showed the cause: the `maintenance_mode` attribute has a default value (`enabled = false`), so the provider sends it on **every** update of a web service, and Render's API rejects that field for free services (checked directly with the Render API: a PATCH with `maintenanceMode` → HTTP 400, without it → HTTP 200). So with this provider a free web service cannot be updated in place at all. Nothing was changed by the failed apply.
+
+Other notes:
+- Changing the **database name** is in-place for the database, but it marks the computed `connection_info` as "known after apply", which also flags the web service's `DATABASE_URL` → "0 to add, 2 to change" (and would hit the same web-service error).
+
+**Solution.** `APP_VERSION` was moved into a **Render environment group** (`render_env_group`) linked to the service (`render_env_group_link`). Updating an env group uses a different API endpoint, so the web service resource is not touched. Introducing this required one-time replacement of the free web service (`terraform apply -replace=render_web_service.app` → "3 to add, 0 to change, 1 to destroy"; the database and the URL stayed the same). The provider also re-marks the env group `id` as "known after apply" on each change, which would show a false update of the link, so the link has `lifecycle { ignore_changes = [env_group_id] }` (an in-place update keeps the same id).
+
+Plan for the update (`docs/outputs/13_terraform_plan_update_app_version.txt`):
+
+```
+  # render_env_group.app will be updated in-place
+  ~ resource "render_env_group" "app" {
+      ~ env_vars = {
+          ~ "APP_VERSION" = {
+              ~ value          = (sensitive value)
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+Apply:
+
+```
+render_env_group.app: Modifying... [id=evg-dc8f7g7avr4c73bijf2g]
+render_env_group.app: Modifications complete after 0s [id=evg-dc8f7g7avr4c73bijf2g]
+
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+```
+
+The env group id is the same before and after, which shows the resource was updated, not recreated.
+
+**Redeploy and image version.** Render applies changed environment variables only on the next deploy, and an env group change made through the API does not start one. A deploy was therefore triggered with the Render API (`POST /v1/services/{id}/deploys`, `docs/outputs/15_render_redeploy_api.txt`). Each deploy of an image-based service resolves the tag again, so the deploy also pulled the newest `latest` image (with the new cart "Remove" feature). Render shows the linux/amd64 digest `sha256:deed48df…`, which is exactly the amd64 image inside the current `ghcr.io/ozdal35/caca_azure:latest` index – the Terraform state stores only the tag (`latest`), no digest, so nothing was pinned to the old image. (Adding the service's Render deploy hook as the `RENDER_DEPLOY_HOOK_URL` GitHub secret would make every push redeploy automatically.)
+
+Live check after the update (`docs/outputs/16_render_live_checks_v1.1.txt`):
+
+```
+$ curl -s https://sportwsb-app.onrender.com/version
+{ "app_version": "1.1" }
+
+Playwright browser test on the live site:
+footer: SportWSB · version 1.1
+after adding Football + Yoga Mat: ["Football 129.00 PLN Remove","Yoga Mat 89.00 PLN Remove"] | total 218.00 PLN
+after removing Football:          ["Yoga Mat 89.00 PLN Remove"] | total 89.00 PLN
+after Clear cart:                 ["Cart is empty"] | total 0.00 PLN
+RESULT: remove PASS, clear PASS, footer version 1.1 PASS
+```
+
+A final `terraform plan` reports "No changes. Your infrastructure matches the configuration."
+
+[SCREENSHOT: terraform plan – "~ update in-place" render_env_group.app, "Plan: 0 to add, 1 to change, 0 to destroy"]
 [SCREENSHOT: terraform apply – "Apply complete! Resources: 0 added, 1 changed, 0 destroyed"]
-[SCREENSHOT: Browser – footer shows "version 1.1"]
+[SCREENSHOT: Render – Environment Groups – sportwsb-app-env with APP_VERSION = 1.1]
+[SCREENSHOT: Render – sportwsb-app Events/Deploys – latest deploy "live", image digest]
+[SCREENSHOT: Browser – footer shows "version 1.1" and /version]
+[SCREENSHOT: Browser – cart with items and Remove buttons, then after removing one]
 
 ### 2.4 Destroy
 
-`terraform destroy` removes every resource listed in the state file, in the reverse order of dependencies (web service first, then the database).
+`terraform destroy` removes every resource listed in the state file, in the reverse order of dependencies (env group link first, then the web service and env group, and finally the database).
 
 _Destroy output: TODO – filled in at the end of the lab._
 
@@ -255,6 +325,6 @@ _Output: TODO_
 
 ## 5. Conclusions
 
-**Infrastructure as Code vs. manual portal.** With Terraform the whole Render setup (database, web service, environment variables, connection string) is described in a few readable files that live in Git. `plan` shows exactly what will change before anything happens, and changes are repeatable: the same code created, updated and destroyed the environment, and it can recreate it identically at any time. Values such as the database connection string are passed automatically between resources instead of being copied by hand, which removes typos and keeps passwords out of chat and documents. In the portal the same work is many clicks, is hard to repeat exactly and leaves no history. The drawbacks of IaC are the learning curve, the need to protect the state file (it contains secrets) and provider limitations (for example, a rename can show more changes than expected).
+**Infrastructure as Code vs. manual portal.** With Terraform the whole Render setup (database, web service, environment variables, connection string) is described in a few readable files that live in Git. `plan` shows exactly what will change before anything happens, and changes are repeatable: the same code created, updated and destroyed the environment, and it can recreate it identically at any time. Values such as the database connection string are passed automatically between resources instead of being copied by hand, which removes typos and keeps passwords out of chat and documents. In the portal the same work is many clicks, is hard to repeat exactly and leaves no history. The drawbacks of IaC are the learning curve, the need to protect the state file (it contains secrets) and provider limitations: in this lab the Render provider could not update a free web service at all (it always sends a paid-only `maintenance_mode` field), and a rename showed more changes than expected. Such problems are visible in `plan`/`apply` output and can be solved in code (here: an environment group), but they require reading documentation and sometimes the provider source.
 
 **Kubernetes vs. plain Docker.** `docker run` starts a container on one machine and does nothing if it dies. Kubernetes works from a *desired state*: the Deployment keeps the requested number of replicas running (self-healing), can scale to more replicas with one command, spreads them over several nodes, and a Service gives them one stable address with load balancing. Rolling updates replace pods gradually with health checks, so a new version can be released without downtime and rolled back with `kubectl rollout undo`. Probes, resource limits and Secrets are part of the configuration. The price is extra complexity – more YAML, more concepts and a cluster to run – which is worth it for applications that need high availability and scaling, but is overkill for a single small container.

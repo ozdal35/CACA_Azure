@@ -1,0 +1,13 @@
+render_env_group.app: Modifying... [id=evg-dc8f7g7avr4c73bijf2g]
+render_env_group.app: Modifications complete after 0s [id=evg-dc8f7g7avr4c73bijf2g]
+
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+
+Outputs:
+
+database_id = "dpg-dc8eun6c6qcc73eqlb3g-a"
+database_internal_url = <sensitive>
+database_name = "sportwsb-pgdb"
+env_group_id = "evg-dc8f7g7avr4c73bijf2g"
+service_id = "srv-dc8f7gfavr4c73bijg50"
+service_url = "https://sportwsb-app.onrender.com"

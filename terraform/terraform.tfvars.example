@@ -5,4 +5,4 @@ render_owner_id = "tea-XXXXXXXXXXXXXXXXXXXX"
 
 # Optional overrides (defaults are in variables.tf)
 # db_name     = "sportwsb-pgdb"
-# app_version = "1.0"
+# app_version = "1.1"   (APP_VERSION lives in the render_env_group)

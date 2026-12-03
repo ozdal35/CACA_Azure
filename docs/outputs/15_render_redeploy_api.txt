@@ -1,0 +1,15 @@
+$ curl -X POST -H 'Authorization: Bearer <RENDER_API_KEY>' https://api.render.com/v1/services/srv-dc8f7gfavr4c73bijg50/deploys -d '{"clearCache":"do_not_clear"}'
+{
+  "id": "dep-dc8f89vf3r2c73eo9d40",
+  "status": "update_in_progress",
+  "trigger": "api",
+  "image": {
+    "ref": "ghcr.io/ozdal35/caca_azure:latest",
+    "sha": "sha256:deed48df646142c2118d00f94881ac283b127918110d0540f585888f5246990c"
+  },
+  "createdAt": "2026-12-03T04:46:31.217173Z"
+}
+
+$ curl -s -H "Authorization: Bearer <RENDER_API_KEY>" https://api.render.com/v1/services/srv-dc8f7gfavr4c73bijg50/deploys?limit=3   (status / trigger / image digest)
+  live api sha256:deed48df646142c2118d00f94881ac283b127918110d0540f585888f5246990c 2026-12-03T04:46:31.217173Z
+  deactivated manual sha256:deed48df646142c2118d00f94881ac283b127918110d0540f585888f5246990c 2026-12-03T04:44:50.976309Z

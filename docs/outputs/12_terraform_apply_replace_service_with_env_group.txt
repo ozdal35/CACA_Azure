@@ -1,0 +1,21 @@
+render_web_service.app: Destroying... [id=srv-dc8ev22jnfac73dm64cg]
+render_env_group.app: Creating...
+render_web_service.app: Destruction complete after 0s
+render_web_service.app: Creating...
+render_env_group.app: Creation complete after 0s [id=evg-dc8f7g7avr4c73bijf2g]
+render_web_service.app: Still creating... [00m10s elapsed]
+render_web_service.app: Still creating... [00m20s elapsed]
+render_web_service.app: Creation complete after 23s [id=srv-dc8f7gfavr4c73bijg50]
+render_env_group_link.app: Creating...
+render_env_group_link.app: Creation complete after 0s
+
+Apply complete! Resources: 3 added, 0 changed, 1 destroyed.
+
+Outputs:
+
+database_id = "dpg-dc8eun6c6qcc73eqlb3g-a"
+database_internal_url = <sensitive>
+database_name = "sportwsb-pgdb"
+env_group_id = "evg-dc8f7g7avr4c73bijf2g"
+service_id = "srv-dc8f7gfavr4c73bijg50"
+service_url = "https://sportwsb-app.onrender.com"
