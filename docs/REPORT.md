@@ -290,7 +290,7 @@ Summary: 5 resources found in 2 files - Valid: 5, Invalid: 0, Errors: 0, Skipped
 
 ### 3.2 Multi-node cluster on Killercoda
 
-The manifests were deployed on the Killercoda Kubernetes playground with `kubectl apply -f k8s/` (exact steps in `docs/KILLERCODA_STEPS.md`, full session in `docs/outputs/21_killercoda_session.txt`). The app was opened through Killercoda's *Traffic / Ports* menu on port 30517.
+The manifests were deployed on the Killercoda Kubernetes playground with `kubectl apply -f k8s/` (exact steps in `docs/KILLERCODA_STEPS.md`, full session in `docs/outputs/21_killercoda_session.txt`).
 
 ```
 $ kubectl apply -f k8s/
@@ -319,17 +319,6 @@ sportwsb-db-685998df46-drxxw    1/1     Running   0          64s   192.168.1.38 
 The cluster has two nodes (`controlplane` and worker `node01`, Kubernetes v1.37.1). At first the app pod is in `Init:0/1`: its `wait-for-db` init container waits until PostgreSQL accepts connections. Only then does the app start, create its tables and become `1/1 Running` (readiness probe `/health` = 200). Both images were pulled from public registries without credentials (`postgres:18` from Docker Hub, `ghcr.io/ozdal35/caca_azure:latest` from GHCR – see the `Pulled` events).
 
 [SCREENSHOT: kubectl get nodes -o wide + kubectl get pods -o wide]
-[SCREENSHOT: kubectl get svc – sportwsb-app 5000:30517/TCP]
-[SCREENSHOT: SportWSB in the browser via Killercoda port 30517, "version 1.0"]
-
-### 3.3 Local run (Docker Desktop Kubernetes)
-
-The same manifests can be run locally on Docker Desktop's built-in Kubernetes (`kubectl config use-context docker-desktop`, `kubectl apply -f k8s/`, open <http://localhost:30517>).
-
-_Output: TODO – paste local `kubectl get pods` output here._
-
-[SCREENSHOT: Docker Desktop – Kubernetes running, kubectl get pods]
-[SCREENSHOT: Browser – http://localhost:30517]
 
 ---
 
@@ -406,7 +395,7 @@ Events:
 74s  Normal  Scheduled          pod/sportwsb-app-6dff7c5875-rplpv   Successfully assigned default/sportwsb-app-6dff7c5875-rplpv to node01
 ```
 
-**Result:** the ReplicaSet created two new pods and the scheduler spread them over **both nodes** (`node01` and `controlplane`). The new pod on `controlplane` first had to download the images (that node had not run them before), so at the moment of `describe service` it was still in `Init:0/1`. The Service's `Endpoints` therefore listed only the **2 ready pods** – a pod is added to the load balancer only after its readiness probe succeeds, so users never reach a pod that is still starting. A few seconds later the third pod was Running (event `Started` at 45 s) and became the third endpoint. Traffic on NodePort 30517 is load-balanced across all ready pods.
+**Result:** the ReplicaSet created two new pods and the scheduler spread them over **both nodes** (`node01` and `controlplane`). The new pod on `controlplane` first had to download the images (that node had not run them before), so at the moment of `describe service` it was still in `Init:0/1`. The Service's `Endpoints` therefore listed only the **2 ready pods** – a pod is added to the load balancer only after its readiness probe succeeds, so users never reach a pod that is still starting. A few seconds later the third pod was started as well (event `Started` at 45 s). Traffic on NodePort 30517 is load-balanced across all ready pods.
 
 [SCREENSHOT: kubectl get pods -o wide – 3 app pods on 2 nodes]
 [SCREENSHOT: kubectl describe service sportwsb-app (NodePort 30517, Endpoints)]
@@ -445,13 +434,9 @@ Events (old ReplicaSet `6dff7c5875` = version 1.0, new ReplicaSet `66dfdd8958` =
 16s  Killing            pod/sportwsb-app-6dff7c5875-rvwt8  Stopping container sportwsb-app
 ```
 
-**Result:** changing an environment variable changes the pod template, so the Deployment created a new ReplicaSet (`66dfdd8958`, revision 2) and moved the pods to it step by step. The events show exactly the configured strategy `maxSurge: 1, maxUnavailable: 0`: first one **extra** new pod was started (3 old + 1 new), and an old pod was stopped only **after** a new pod was ready; this repeated until the old ReplicaSet was scaled down to 0. There were never fewer than 3 ready pods, so the application stayed available during the whole update (zero downtime). The whole rollout took about 25 seconds. All new pod names start with `sportwsb-app-66dfdd8958-`, and the page footer shows "version 2.0".
-
-_`kubectl rollout history` / `kubectl get rs` / `kubectl get endpoints`: TODO – paste if run._
+**Result:** changing an environment variable changes the pod template, so the Deployment created a new ReplicaSet (`66dfdd8958`, revision 2) and moved the pods to it step by step. The events show exactly the configured strategy `maxSurge: 1, maxUnavailable: 0`: first one **extra** new pod was started (3 old + 1 new), and an old pod was stopped only **after** a new pod was ready; this repeated until the old ReplicaSet was scaled down to 0. There were never fewer than 3 ready pods, so the application stayed available during the whole update (zero downtime). The whole rollout took about 25 seconds. All new pod names start with `sportwsb-app-66dfdd8958-`.
 
 [SCREENSHOT: kubectl rollout status – "successfully rolled out"]
-[SCREENSHOT: kubectl rollout history (2 revisions) + kubectl get rs]
-[SCREENSHOT: Browser – "version 2.0"]
 [SCREENSHOT: kubectl get events --sort-by='.metadata.creationTimestamp']
 
 ---
