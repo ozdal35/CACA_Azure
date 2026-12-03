@@ -1,0 +1,19 @@
+render_postgres.db: Creating...
+render_postgres.db: Still creating... [00m10s elapsed]
+render_postgres.db: Still creating... [00m20s elapsed]
+render_postgres.db: Still creating... [00m30s elapsed]
+render_postgres.db: Creation complete after 37s [id=dpg-dc8er2qjnfac73dlo9hg-a]
+render_web_service.app: Creating...
+render_web_service.app: Still creating... [00m10s elapsed]
+render_web_service.app: Still creating... [00m20s elapsed]
+render_web_service.app: Creation complete after 23s [id=srv-dc8erc29lscs73820q1g]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+database_id = "dpg-dc8er2qjnfac73dlo9hg-a"
+database_internal_url = <sensitive>
+database_name = "wsbpizza-pgdb2"
+service_id = "srv-dc8erc29lscs73820q1g"
+service_url = "https://pizzawsb-app2-gpb2.onrender.com"

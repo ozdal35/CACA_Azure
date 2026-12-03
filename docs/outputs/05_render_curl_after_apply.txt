@@ -1,0 +1,14 @@
+$ curl -s https://pizzawsb-app2-gpb2.onrender.com/health
+{
+  "database": "connected",
+  "status": "ok"
+}
+
+$ curl -s https://pizzawsb-app2-gpb2.onrender.com/version
+{
+  "app_version": "1.0"
+}
+
+$ curl -s https://pizzawsb-app2-gpb2.onrender.com/ | grep -E 'Margherita|version'
+Margherita
+version 1.0
