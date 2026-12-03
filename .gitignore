@@ -5,8 +5,21 @@ log.html
 report.html
 output.xml
 tests/
-terraform.tfvars
+
+# Secrets / local env files (never commit)
+.env
+.env*
+!.env.example
+
+# Terraform: keep .terraform.lock.hcl committed
+terraform/.terraform/
 .terraform/
 *.tfstate
 *.tfstate.*
+terraform/terraform.tfvars
 *.tfvars
+!*.tfvars.example
+crash.log
+
+# Build output
+submission.zip

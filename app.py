@@ -20,6 +20,13 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
 
+# Application version (shown in the page footer and on /version) - used to see rolling updates
+APP_VERSION = os.environ.get('APP_VERSION', '1.0')
+
+@app.context_processor
+def inject_app_version():
+    return {"app_version": APP_VERSION}
+
 # --- Database Models ---
 class Pizza(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -69,6 +76,10 @@ def health_check():
         return jsonify({"status": "ok", "database": "connected"}), 200
     except Exception as e:
         return jsonify({"status": "error", "database": str(e)}), 500
+
+@app.route('/version', methods=['GET'])
+def version():
+    return jsonify({"app_version": APP_VERSION}), 200
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

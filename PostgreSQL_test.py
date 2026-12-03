@@ -2,10 +2,7 @@ import os
 from sqlalchemy import create_engine, text
 
 # Connection string do bazy w Azure PostgreSQL
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql+psycopg2://wsbmerito:Student1!@wsbpizza-pgdb2.postgres.database.azure.com:5432/postgres?sslmode=require"
-)
+DATABASE_URL = os.environ["DATABASE_URL"]  # set it in your shell / .env (never hardcode passwords)
 
 def test_azure_db():
     print("Próba połączenia z bazą danych w Azure...")

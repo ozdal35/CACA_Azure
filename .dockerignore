@@ -24,4 +24,12 @@ output.xml
 
 # Environment files and sensitive credentials
 .env
-*.env
+*.env.env*
+
+# Infrastructure / docs are not part of the app image
+terraform/
+_reference_terraform/
+k8s/
+_reference_k8s/
+docs/
+submission.zip
