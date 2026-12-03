@@ -21,7 +21,7 @@ variable "region" {
 variable "db_name" {
   description = "Name of the Render PostgreSQL instance (changed later for the in-place update test)"
   type        = string
-  default     = "wsbpizza-pgdb2"
+  default     = "sportwsb-pgdb"
 }
 
 variable "postgres_version" {
@@ -34,7 +34,7 @@ variable "postgres_version" {
 variable "service_name" {
   description = "Name of the Render web service"
   type        = string
-  default     = "pizzawsb-app2"
+  default     = "sportwsb-app"
 }
 
 variable "image_url" {

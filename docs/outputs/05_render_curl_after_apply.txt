@@ -1,14 +1,74 @@
-$ curl -s https://pizzawsb-app2-gpb2.onrender.com/health
+$ curl -s https://sportwsb-app.onrender.com/health
 {
   "database": "connected",
   "status": "ok"
 }
 
-$ curl -s https://pizzawsb-app2-gpb2.onrender.com/version
+$ curl -s https://sportwsb-app.onrender.com/version
 {
   "app_version": "1.0"
 }
 
-$ curl -s https://pizzawsb-app2-gpb2.onrender.com/ | grep -E 'Margherita|version'
-Margherita
+$ curl -s https://sportwsb-app.onrender.com/products
+[
+  {
+    "category": "Team sports",
+    "description": "Size 5 match ball, hand-stitched",
+    "id": 1,
+    "name": "Football",
+    "price": 129.0
+  },
+  {
+    "category": "Team sports",
+    "description": "Indoor/outdoor composite leather ball, size 7",
+    "id": 2,
+    "name": "Basketball",
+    "price": 149.0
+  },
+  {
+    "category": "Running",
+    "description": "Lightweight cushioned shoes for road running",
+    "id": 3,
+    "name": "Running Shoes",
+    "price": 399.0
+  },
+  {
+    "category": "Racket sports",
+    "description": "Graphite racket, 300 g, strung",
+    "id": 4,
+    "name": "Tennis Racket",
+    "price": 459.0
+  },
+  {
+    "category": "Fitness",
+    "description": "6 mm non-slip mat with carry strap",
+    "id": 5,
+    "name": "Yoga Mat",
+    "price": 89.0
+  },
+  {
+    "category": "Fitness",
+    "description": "Pair of neoprene-coated dumbbells",
+    "id": 6,
+    "name": "Dumbbells 2x5 kg",
+    "price": 119.0
+  },
+  {
+    "category": "Cycling",
+    "description": "Ventilated road helmet with adjustable fit",
+    "id": 7,
+    "name": "Cycling Helmet",
+    "price": 249.0
+  },
+  {
+    "category": "Swimming",
+    "description": "Anti-fog goggles with UV protection",
+    "id": 8,
+    "name": "Swimming Goggles",
+    "price": 59.0
+  }
+]
+
+$ curl -s https://sportwsb-app.onrender.com/ | grep -oE '<title>[^<]*|version [0-9.]+'
+<title>SportWSB - Sports Equipment Store
 version 1.0

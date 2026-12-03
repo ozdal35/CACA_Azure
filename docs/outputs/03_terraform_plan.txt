@@ -15,7 +15,7 @@ Terraform will perform the following actions:
       + id                        = (known after apply)
       + ip_allow_list             = (known after apply)
       + log_stream_override       = (known after apply)
-      + name                      = "wsbpizza-pgdb2"
+      + name                      = "sportwsb-pgdb"
       + plan                      = "free"
       + primary_postgres_id       = (known after apply)
       + region                    = "frankfurt"
@@ -48,7 +48,7 @@ Terraform will perform the following actions:
           + uri     = ""
         }
       + max_shutdown_delay_seconds    = (known after apply)
-      + name                          = "pizzawsb-app2"
+      + name                          = "sportwsb-app"
       + notification_override         = (known after apply)
       + num_instances                 = (known after apply)
       + plan                          = "free"
@@ -72,7 +72,7 @@ Plan: 2 to add, 0 to change, 0 to destroy.
 Changes to Outputs:
   + database_id           = (known after apply)
   + database_internal_url = (sensitive value)
-  + database_name         = "wsbpizza-pgdb2"
+  + database_name         = "sportwsb-pgdb"
   + service_id            = (known after apply)
   + service_url           = (known after apply)
 

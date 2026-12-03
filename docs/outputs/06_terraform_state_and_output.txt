@@ -3,8 +3,8 @@ render_postgres.db
 render_web_service.app
 
 $ terraform output
-database_id = "dpg-dc8er2qjnfac73dlo9hg-a"
+database_id = "dpg-dc8eun6c6qcc73eqlb3g-a"
 database_internal_url = <sensitive>
-database_name = "wsbpizza-pgdb2"
-service_id = "srv-dc8erc29lscs73820q1g"
-service_url = "https://pizzawsb-app2-gpb2.onrender.com"
+database_name = "sportwsb-pgdb"
+service_id = "srv-dc8ev22jnfac73dm64cg"
+service_url = "https://sportwsb-app.onrender.com"

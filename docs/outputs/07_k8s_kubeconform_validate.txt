@@ -1,0 +1,2 @@
+$ kubeconform -strict -summary k8s/
+Summary: 5 resources found in 2 files - Valid: 5, Invalid: 0, Errors: 0, Skipped: 0

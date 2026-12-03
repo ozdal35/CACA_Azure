@@ -4,5 +4,5 @@ render_api_key  = "rnd_XXXXXXXXXXXXXXXXXXXXXXXX"
 render_owner_id = "tea-XXXXXXXXXXXXXXXXXXXX"
 
 # Optional overrides (defaults are in variables.tf)
-# db_name     = "wsbpizza-pgdb2"
+# db_name     = "sportwsb-pgdb"
 # app_version = "1.0"
