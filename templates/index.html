@@ -83,6 +83,9 @@
                         <button id="checkout-btn" class="btn btn-success w-100 btn-lg" onclick="placeOrder()" disabled>
                             Place Order
                         </button>
+                        <button id="clear-cart-btn" class="btn btn-outline-secondary w-100 mt-2" onclick="clearCart()" disabled>
+                            Clear cart
+                        </button>
 
                         <div id="order-message" class="alert alert-success mt-3 d-none" role="alert">
                             Order placed successfully! Thank you.
@@ -109,6 +112,17 @@
 
         function addToCart(name, price) {
             cart.push({ name: name, price: price });
+            document.getElementById('order-message').classList.add('d-none');
+            renderCart();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            renderCart();
+        }
+
+        function clearCart() {
+            cart = [];
             renderCart();
         }
 
@@ -116,24 +130,44 @@
             let cartList = document.getElementById('cart-items');
             cartList.innerHTML = '';
             let total = 0;
-            cart.forEach(item => {
+            if (cart.length === 0) {
+                let empty = document.createElement('li');
+                empty.id = 'empty-cart-msg';
+                empty.className = 'list-group-item text-muted text-center';
+                empty.innerText = 'Cart is empty';
+                cartList.appendChild(empty);
+            }
+            cart.forEach((item, index) => {
                 total += item.price;
                 let li = document.createElement('li');
-                li.className = 'list-group-item d-flex justify-content-between align-items-center';
-                li.innerHTML = '<span>' + item.name + '</span><span>' + item.price.toFixed(2) + ' PLN</span>';
+                li.className = 'list-group-item d-flex justify-content-between align-items-center cart-item';
+                let name = document.createElement('span');
+                name.innerText = item.name;
+                let right = document.createElement('span');
+                right.className = 'd-flex align-items-center gap-2';
+                let price = document.createElement('span');
+                price.innerText = item.price.toFixed(2) + ' PLN';
+                let removeBtn = document.createElement('button');
+                removeBtn.className = 'btn btn-sm btn-outline-danger remove-btn';
+                removeBtn.title = 'Remove ' + item.name;
+                removeBtn.innerText = 'Remove';
+                removeBtn.onclick = () => removeFromCart(index);
+                right.append(price, removeBtn);
+                li.append(name, right);
                 cartList.appendChild(li);
             });
             document.getElementById('total-price').innerText = total.toFixed(2) + ' PLN';
             document.getElementById('checkout-btn').disabled = cart.length === 0;
+            document.getElementById('clear-cart-btn').disabled = cart.length === 0;
         }
 
         function placeOrder() {
             fetch('/order', { method: 'POST' })
             .then(response => response.json())
             .then(data => {
-                document.getElementById('order-message').classList.remove('d-none');
-                document.getElementById('checkout-btn').disabled = true;
                 cart = [];
+                renderCart();
+                document.getElementById('order-message').classList.remove('d-none');
             });
         }
     </script>

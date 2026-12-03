@@ -1,0 +1,7 @@
+$ node cart_test.js http://localhost:5055 1.0   (Playwright browser test, local SQLite run)
+footer: SportWSB · version 1.0
+after adding Football + Yoga Mat: ["Football 129.00 PLN Remove","Yoga Mat 89.00 PLN Remove"] | total 218.00 PLN
+after removing Football:          ["Yoga Mat 89.00 PLN Remove"] | total 89.00 PLN
+after adding Dumbbells:           ["Yoga Mat 89.00 PLN Remove","Dumbbells 2x5 kg 119.00 PLN Remove"] | total 208.00 PLN
+after Clear cart:                 ["Cart is empty"] | total 0.00 PLN | Place Order disabled=true
+RESULT: remove PASS, clear PASS, footer version 1.0 PASS
