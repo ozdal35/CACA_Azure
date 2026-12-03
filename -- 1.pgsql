@@ -1,14 +1,15 @@
--- 1. Tworzenie tabeli 'pizza'
-CREATE TABLE IF NOT EXISTS pizza (
+-- 1. Create the 'product' table (the app also creates it automatically on startup)
+CREATE TABLE IF NOT EXISTS product (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(50) NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    category VARCHAR(50) NOT NULL,
     description VARCHAR(200) NOT NULL,
     price FLOAT NOT NULL
 );
 
--- 2. Dodanie jednego elementu (Margarita)
-INSERT INTO pizza (name, description, price)
-VALUES ('Margherita', 'Sos pomidorowy, ser mozzarella, świeża bazylia', 25.0);
+-- 2. Add one product
+INSERT INTO product (name, category, description, price)
+VALUES ('Football', 'Team sports', 'Size 5 match ball, hand-stitched', 129.0);
 
--- 3. Sprawdzenie zawartości tabeli
-SELECT * FROM pizza;
+-- 3. Check the table contents
+SELECT * FROM product;

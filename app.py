@@ -1,15 +1,15 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, jsonify
 from flask_sqlalchemy import SQLAlchemy
 
-# Wczytanie zmiennych środowiskowych z pliku .env
+# Load environment variables from a local .env file (if present)
 load_dotenv()
 
 app = Flask(__name__)
 
-# Wczytanie DATABASE_URL ze środowiska (.env)
-DEFAULT_DB_URL = 'sqlite:///pizzeria.db'
+# Read DATABASE_URL from the environment; fall back to a local SQLite file
+DEFAULT_DB_URL = 'sqlite:///sportwsb.db'
 db_url = os.environ.get('DATABASE_URL', DEFAULT_DB_URL)
 
 if db_url.startswith("postgres://"):
@@ -28,42 +28,44 @@ def inject_app_version():
     return {"app_version": APP_VERSION}
 
 # --- Database Models ---
-class Pizza(db.Model):
+class Product(db.Model):
+    __tablename__ = 'product'
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(50), nullable=False)
+    name = db.Column(db.String(80), nullable=False)
+    category = db.Column(db.String(50), nullable=False)
     description = db.Column(db.String(200), nullable=False)
     price = db.Column(db.Float, nullable=False)
 
-class Topping(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(50), nullable=False)
-    price = db.Column(db.Float, nullable=False)
+    def to_dict(self):
+        return {"id": self.id, "name": self.name, "category": self.category,
+                "description": self.description, "price": self.price}
 
-# --- Initial Data Seed ---
+# --- Initial Data Seed (tables are created automatically on startup) ---
 with app.app_context():
     db.create_all()
-    if not Pizza.query.first():
-        sample_pizzas = [
-            Pizza(name="Margherita", description="Tomato sauce, mozzarella cheese, fresh basil", price=25.0),
-            Pizza(name="Pepperoni", description="Tomato sauce, mozzarella cheese, spicy pepperoni salami", price=32.0),
-            Pizza(name="Capricciosa", description="Tomato sauce, mozzarella cheese, mushrooms, ham", price=34.0),
-            Pizza(name="Hawaiian", description="Tomato sauce, mozzarella cheese, ham, pineapple", price=30.0)
-        ]
-        sample_toppings = [
-            Topping(name="Extra cheese", price=5.0),
-            Topping(name="Garlic sauce", price=3.0),
-            Topping(name="Jalapeno peppers", price=4.0),
-            Topping(name="Mushrooms", price=4.0)
-        ]
-        db.session.add_all(sample_pizzas + sample_toppings)
+    if not Product.query.first():
+        db.session.add_all([
+            Product(name="Football", category="Team sports", description="Size 5 match ball, hand-stitched", price=129.0),
+            Product(name="Basketball", category="Team sports", description="Indoor/outdoor composite leather ball, size 7", price=149.0),
+            Product(name="Running Shoes", category="Running", description="Lightweight cushioned shoes for road running", price=399.0),
+            Product(name="Tennis Racket", category="Racket sports", description="Graphite racket, 300 g, strung", price=459.0),
+            Product(name="Yoga Mat", category="Fitness", description="6 mm non-slip mat with carry strap", price=89.0),
+            Product(name="Dumbbells 2x5 kg", category="Fitness", description="Pair of neoprene-coated dumbbells", price=119.0),
+            Product(name="Cycling Helmet", category="Cycling", description="Ventilated road helmet with adjustable fit", price=249.0),
+            Product(name="Swimming Goggles", category="Swimming", description="Anti-fog goggles with UV protection", price=59.0),
+        ])
         db.session.commit()
 
 # --- Routes ---
 @app.route('/')
 def index():
-    pizzas = Pizza.query.all()
-    toppings = Topping.query.all()
-    return render_template('index.html', pizzas=pizzas, toppings=toppings)
+    products = Product.query.order_by(Product.category, Product.name).all()
+    categories = sorted({p.category for p in products})
+    return render_template('index.html', products=products, categories=categories)
+
+@app.route('/products', methods=['GET'])
+def products():
+    return jsonify([p.to_dict() for p in Product.query.order_by(Product.id).all()]), 200
 
 @app.route('/order', methods=['POST'])
 def checkout():

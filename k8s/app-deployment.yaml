@@ -1,15 +1,15 @@
-# PizzaWSB Flask app (image built by GitHub Actions and pushed to GHCR)
+# SportWSB Flask app (image built by GitHub Actions and pushed to GHCR)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: pizzawsb-app
+  name: sportwsb-app
   labels:
-    app: pizzawsb-app
+    app: sportwsb-app
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: pizzawsb-app
+      app: sportwsb-app
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -18,15 +18,15 @@ spec:
   template:
     metadata:
       labels:
-        app: pizzawsb-app
+        app: sportwsb-app
     spec:
       # The app creates its tables at startup, so it must wait until Postgres accepts connections
       initContainers:
         - name: wait-for-db
           image: postgres:18
-          command: ["sh", "-c", "until pg_isready -h pizzawsb-db -p 5432; do echo waiting for db; sleep 2; done"]
+          command: ["sh", "-c", "until pg_isready -h sportwsb-db -p 5432; do echo waiting for db; sleep 2; done"]
       containers:
-        - name: pizzawsb-app
+        - name: sportwsb-app
           image: ghcr.io/ozdal35/caca_azure:latest
           imagePullPolicy: Always
           ports:
@@ -34,16 +34,16 @@ spec:
           env:
             - name: POSTGRES_USER
               valueFrom:
-                secretKeyRef: { name: pizzawsb-db-secret, key: POSTGRES_USER }
+                secretKeyRef: { name: sportwsb-db-secret, key: POSTGRES_USER }
             - name: POSTGRES_PASSWORD
               valueFrom:
-                secretKeyRef: { name: pizzawsb-db-secret, key: POSTGRES_PASSWORD }
+                secretKeyRef: { name: sportwsb-db-secret, key: POSTGRES_PASSWORD }
             - name: POSTGRES_DB
               valueFrom:
-                secretKeyRef: { name: pizzawsb-db-secret, key: POSTGRES_DB }
+                secretKeyRef: { name: sportwsb-db-secret, key: POSTGRES_DB }
             # $(VAR) is expanded by Kubernetes from the variables defined above
             - name: DATABASE_URL
-              value: "postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@pizzawsb-db:5432/$(POSTGRES_DB)"
+              value: "postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@sportwsb-db:5432/$(POSTGRES_DB)"
             - name: PORT
               value: "5000"
             - name: APP_VERSION
@@ -72,11 +72,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: pizzawsb-app
+  name: sportwsb-app
 spec:
   type: NodePort
   selector:
-    app: pizzawsb-app
+    app: sportwsb-app
   ports:
     - port: 5000
       targetPort: 5000

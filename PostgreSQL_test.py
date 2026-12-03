@@ -11,8 +11,8 @@ def test_azure_db():
         with engine.connect() as connection:
             print("Połączono pomyślnie! Wykonuję zapytanie SELECT...")
             
-            # Pobieranie danych z tabeli pizza
-            result = connection.execute(text("SELECT id, name, price FROM pizza;"))
+            # Read rows from the product table
+            result = connection.execute(text("SELECT id, name, price FROM product;"))
             
             print("\n--- WYNIKI Z BAZY AZURE ---")
             for row in result:

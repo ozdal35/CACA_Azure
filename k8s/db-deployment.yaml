@@ -1,29 +1,29 @@
-# PostgreSQL for the PizzaWSB app (LAB ONLY: plain credentials, data in emptyDir = lost when the pod dies)
+# PostgreSQL for the SportWSB app (LAB ONLY: plain credentials, data in emptyDir = lost when the pod dies)
 apiVersion: v1
 kind: Secret
 metadata:
-  name: pizzawsb-db-secret
+  name: sportwsb-db-secret
 type: Opaque
 stringData:
-  POSTGRES_USER: pizza
-  POSTGRES_PASSWORD: pizza-lab-only
-  POSTGRES_DB: pizzawsb
+  POSTGRES_USER: sport
+  POSTGRES_PASSWORD: sport-lab-only
+  POSTGRES_DB: sportwsb
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: pizzawsb-db
+  name: sportwsb-db
   labels:
-    app: pizzawsb-db
+    app: sportwsb-db
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: pizzawsb-db
+      app: sportwsb-db
   template:
     metadata:
       labels:
-        app: pizzawsb-db
+        app: sportwsb-db
     spec:
       containers:
         - name: postgres
@@ -32,7 +32,7 @@ spec:
             - containerPort: 5432
           envFrom:
             - secretRef:
-                name: pizzawsb-db-secret
+                name: sportwsb-db-secret
           readinessProbe:
             exec:
               command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -h 127.0.0.1"]
@@ -55,11 +55,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: pizzawsb-db
+  name: sportwsb-db
 spec:
   type: ClusterIP
   selector:
-    app: pizzawsb-db
+    app: sportwsb-db
   ports:
     - port: 5432
       targetPort: 5432
