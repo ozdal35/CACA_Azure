@@ -1,0 +1,173 @@
+# Killercoda Kubernetes playground (2 nodes: controlplane + node01) – full terminal session
+
+root@controlplane:~$ git clone https://github.com/ozdal35/CACA_Azure.git
+Cloning into 'CACA_Azure'...
+remote: Enumerating objects: 225, done.
+remote: Counting objects: 100% (225/225), done.
+remote: Compressing objects: 100% (123/123), done.
+remote: Total 225 (delta 99), reused 190 (delta 64), pack-reused 0 (from 0)
+Receiving objects: 100% (225/225), 6.94 MiB | 5.03 MiB/s, done.
+Resolving deltas: 100% (99/99), done.
+root@controlplane:~$ cd CACA_Azure
+root@controlplane:~/CACA_Azure$ kubectl apply -f k8s/
+deployment.apps/sportwsb-app created
+service/sportwsb-app created
+secret/sportwsb-db-secret created
+deployment.apps/sportwsb-db created
+service/sportwsb-db created
+root@controlplane:~/CACA_Azure$ kubectl get nodes -o wide
+NAME           STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION              CONTAINER-RUNTIME
+controlplane   Ready    control-plane   27d   v1.37.1   172.30.1.2    <none>        Ubuntu 24.04.5 LTS   6.8.0-147-generic (amd64)   containerd://2.2.1
+node01         Ready    <none>          27d   v1.37.1   172.30.2.2    <none>        Ubuntu 24.04.5 LTS   6.8.0-147-generic (amd64)   containerd://2.2.1
+root@controlplane:~/CACA_Azure$ kubectl get pods -o wide
+NAME                            READY   STATUS              RESTARTS   AGE   IP       NODE     NOMINATED NODE   READINESS GATES
+sportwsb-app-6dff7c5875-rvwt8   0/1     Init:0/1            0          19s   <none>   node01   <none>           <none>
+sportwsb-db-685998df46-drxxw    0/1     ContainerCreating   0          19s   <none>   node01   <none>           <none>
+root@controlplane:~/CACA_Azure$ kubectl get pods -o wide
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE     NOMINATED NODE   READINESS GATES
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          64s   192.168.1.8    node01   <none>           <none>
+sportwsb-db-685998df46-drxxw    1/1     Running   0          64s   192.168.1.38   node01   <none>           <none>
+root@controlplane:~/CACA_Azure$ kubectl get pods -o wide
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE     NOMINATED NODE   READINESS GATES
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          77s   192.168.1.8    node01   <none>           <none>
+sportwsb-db-685998df46-drxxw    1/1     Running   0          77s   192.168.1.38   node01   <none>           <none>
+root@controlplane:~/CACA_Azure$ kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          3m5s
+sportwsb-db-685998df46-drxxw    1/1     Running   0          3m5s
+root@controlplane:~/CACA_Azure$ kubectl delete pod sportwsb-db-685998df46-drxxw
+pod "sportwsb-db-685998df46-drxxw" deleted from default namespace
+root@controlplane:~/CACA_Azure$ kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          4m56s
+sportwsb-db-685998df46-7txz8    1/1     Running   0          14s
+root@controlplane:~/CACA_Azure$ kubectl scale deployment sportwsb-app --replicas=3
+deployment.apps/sportwsb-app scaled
+root@controlplane:~/CACA_Azure$ kubectl get pods -o wide
+NAME                            READY   STATUS     RESTARTS   AGE     IP              NODE           NOMINATED NODE   READINESS GATES
+sportwsb-app-6dff7c5875-mhmtn   0/1     Init:0/1   0          10s     <none>          controlplane   <none>           <none>
+sportwsb-app-6dff7c5875-rplpv   1/1     Running    0          10s     192.168.1.57    node01         <none>           <none>
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running    0          5m54s   192.168.1.8     node01         <none>           <none>
+sportwsb-db-685998df46-7txz8    1/1     Running    0          72s     192.168.1.200   node01         <none>           <none>
+root@controlplane:~/CACA_Azure$ kubectl describe service sportwsb-app
+Name:                     sportwsb-app
+Namespace:                default
+Labels:                   <none>
+Annotations:              <none>
+Selector:                 app=sportwsb-app
+Type:                     NodePort
+IP Family Policy:         SingleStack
+IP Families:              IPv4
+IP:                       10.97.132.113
+IPs:                      10.97.132.113
+Port:                     <unset>  5000/TCP
+TargetPort:               5000/TCP
+NodePort:                 <unset>  30517/TCP
+Endpoints:                192.168.1.8:5000,192.168.1.57:5000
+Session Affinity:         None
+External Traffic Policy:  Cluster
+Internal Traffic Policy:  Cluster
+Events:                   <none>
+root@controlplane:~/CACA_Azure$ kubectl set env deployment/sportwsb-app APP_VERSION=2.0
+deployment.apps/sportwsb-app env updated
+root@controlplane:~/CACA_Azure$ kubectl rollout status deployment/sportwsb-app
+Waiting for deployment "sportwsb-app" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "sportwsb-app" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "sportwsb-app" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "sportwsb-app" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "sportwsb-app" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "sportwsb-app" rollout to finish: 1 old replicas are pending termination...
+deployment "sportwsb-app" successfully rolled out
+root@controlplane:~/CACA_Azure$ kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+sportwsb-app-66dfdd8958-7r7f9   1/1     Running   0          20s
+sportwsb-app-66dfdd8958-b7p7l   1/1     Running   0          11s
+sportwsb-app-66dfdd8958-jqchn   1/1     Running   0          28s
+sportwsb-db-685998df46-7txz8    1/1     Running   0          2m4s
+root@controlplane:~/CACA_Azure$ kubectl get events --sort-by='.metadata.creationTimestamp'
+LAST SEEN   TYPE      REASON                    OBJECT                               MESSAGE
+(... 45 older node events (kubelet starts, node reboots, NodeReady) from 27d / 44m ago omitted ...)
+6m58s       Normal    Scheduled                 pod/sportwsb-app-6dff7c5875-rvwt8    Successfully assigned default/sportwsb-app-6dff7c5875-rvwt8 to node01
+6m58s       Normal    ScalingReplicaSet         deployment/sportwsb-db               Scaled up replica set sportwsb-db-685998df46 from 0 to 1
+6m58s       Normal    SuccessfulCreate          replicaset/sportwsb-db-685998df46    Created pod: sportwsb-db-685998df46-drxxw
+6m58s       Normal    Scheduled                 pod/sportwsb-db-685998df46-drxxw     Successfully assigned default/sportwsb-db-685998df46-drxxw to node01
+6m58s       Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled up replica set sportwsb-app-6dff7c5875 from 0 to 1
+6m58s       Normal    SuccessfulCreate          replicaset/sportwsb-app-6dff7c5875   Created pod: sportwsb-app-6dff7c5875-rvwt8
+6m54s       Normal    Pulling                   pod/sportwsb-db-685998df46-drxxw     Pulling image "postgres:18"
+6m54s       Normal    Pulling                   pod/sportwsb-app-6dff7c5875-rvwt8    Pulling image "postgres:18"
+6m39s       Normal    Created                   pod/sportwsb-db-685998df46-drxxw     Container created
+6m39s       Normal    Pulled                    pod/sportwsb-db-685998df46-drxxw     Successfully pulled image "postgres:18" in 15.117s (15.117s including waiting). Image size: 168547714 bytes.
+6m38s       Normal    Started                   pod/sportwsb-app-6dff7c5875-rvwt8    Container started
+6m39s       Normal    Pulled                    pod/sportwsb-app-6dff7c5875-rvwt8    Successfully pulled image "postgres:18" in 277ms (15.364s including waiting). Image size: 168547714 bytes.
+6m38s       Normal    Created                   pod/sportwsb-app-6dff7c5875-rvwt8    Container created
+6m38s       Normal    Started                   pod/sportwsb-db-685998df46-drxxw     Container started
+6m29s       Normal    Pulling                   pod/sportwsb-app-6dff7c5875-rvwt8    Pulling image "ghcr.io/ozdal35/caca_azure:latest"
+6m24s       Normal    Pulled                    pod/sportwsb-app-6dff7c5875-rvwt8    Successfully pulled image "ghcr.io/ozdal35/caca_azure:latest" in 4.765s (4.765s including waiting). Image size: 63013689 bytes.
+6m24s       Normal    Started                   pod/sportwsb-app-6dff7c5875-rvwt8    Container started
+6m24s       Normal    Created                   pod/sportwsb-app-6dff7c5875-rvwt8    Container created
+2m16s       Normal    Killing                   pod/sportwsb-db-685998df46-drxxw     Stopping container postgres
+2m16s       Normal    Started                   pod/sportwsb-db-685998df46-7txz8     Container started
+2m16s       Normal    Created                   pod/sportwsb-db-685998df46-7txz8     Container created
+2m16s       Normal    Pulled                    pod/sportwsb-db-685998df46-7txz8     Container image "postgres:18" already present on machine and can be accessed by the pod
+2m16s       Normal    Scheduled                 pod/sportwsb-db-685998df46-7txz8     Successfully assigned default/sportwsb-db-685998df46-7txz8 to node01
+2m16s       Normal    SuccessfulCreate          replicaset/sportwsb-db-685998df46    Created pod: sportwsb-db-685998df46-7txz8
+2m14s       Warning   Unhealthy                 pod/sportwsb-app-6dff7c5875-rvwt8    Readiness probe failed: HTTP probe failed with statuscode: 500
+74s         Normal    Scheduled                 pod/sportwsb-app-6dff7c5875-mhmtn    Successfully assigned default/sportwsb-app-6dff7c5875-mhmtn to controlplane
+74s         Normal    SuccessfulCreate          replicaset/sportwsb-app-6dff7c5875   Created pod: sportwsb-app-6dff7c5875-rplpv
+74s         Normal    SuccessfulCreate          replicaset/sportwsb-app-6dff7c5875   Created pod: sportwsb-app-6dff7c5875-mhmtn
+74s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled up replica set sportwsb-app-6dff7c5875 from 1 to 3
+74s         Normal    Scheduled                 pod/sportwsb-app-6dff7c5875-rplpv    Successfully assigned default/sportwsb-app-6dff7c5875-rplpv to node01
+73s         Normal    Pulled                    pod/sportwsb-app-6dff7c5875-rplpv    Container image "postgres:18" already present on machine and can be accessed by the pod
+73s         Normal    Started                   pod/sportwsb-app-6dff7c5875-rplpv    Container started
+73s         Normal    Created                   pod/sportwsb-app-6dff7c5875-rplpv    Container created
+72s         Normal    Pulling                   pod/sportwsb-app-6dff7c5875-mhmtn    Pulling image "postgres:18"
+72s         Normal    Started                   pod/sportwsb-app-6dff7c5875-rplpv    Container started
+72s         Normal    Created                   pod/sportwsb-app-6dff7c5875-rplpv    Container created
+72s         Normal    Pulled                    pod/sportwsb-app-6dff7c5875-rplpv    Successfully pulled image "ghcr.io/ozdal35/caca_azure:latest" in 418ms (418ms including waiting). Image size: 63013689 bytes.
+72s         Normal    Pulling                   pod/sportwsb-app-6dff7c5875-rplpv    Pulling image "ghcr.io/ozdal35/caca_azure:latest"
+53s         Normal    Created                   pod/sportwsb-app-6dff7c5875-mhmtn    Container created
+53s         Normal    Started                   pod/sportwsb-app-6dff7c5875-mhmtn    Container started
+53s         Normal    Pulled                    pod/sportwsb-app-6dff7c5875-mhmtn    Successfully pulled image "postgres:18" in 19.246s (19.246s including waiting). Image size: 168547714 bytes.
+51s         Normal    Pulling                   pod/sportwsb-app-6dff7c5875-mhmtn    Pulling image "ghcr.io/ozdal35/caca_azure:latest"
+46s         Normal    Created                   pod/sportwsb-app-6dff7c5875-mhmtn    Container created
+46s         Normal    Pulled                    pod/sportwsb-app-6dff7c5875-mhmtn    Successfully pulled image "ghcr.io/ozdal35/caca_azure:latest" in 5.605s (5.605s including waiting). Image size: 63013689 bytes.
+45s         Normal    Started                   pod/sportwsb-app-6dff7c5875-mhmtn    Container started
+40s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled up replica set sportwsb-app-66dfdd8958 from 0 to 1
+40s         Normal    SuccessfulCreate          replicaset/sportwsb-app-66dfdd8958   Created pod: sportwsb-app-66dfdd8958-jqchn
+40s         Normal    Scheduled                 pod/sportwsb-app-66dfdd8958-jqchn    Successfully assigned default/sportwsb-app-66dfdd8958-jqchn to node01
+39s         Normal    Started                   pod/sportwsb-app-66dfdd8958-jqchn    Container started
+39s         Normal    Created                   pod/sportwsb-app-66dfdd8958-jqchn    Container created
+39s         Normal    Pulled                    pod/sportwsb-app-66dfdd8958-jqchn    Container image "postgres:18" already present on machine and can be accessed by the pod
+38s         Normal    Started                   pod/sportwsb-app-66dfdd8958-jqchn    Container started
+38s         Normal    Created                   pod/sportwsb-app-66dfdd8958-jqchn    Container created
+38s         Normal    Pulled                    pod/sportwsb-app-66dfdd8958-jqchn    Successfully pulled image "ghcr.io/ozdal35/caca_azure:latest" in 502ms (502ms including waiting). Image size: 63013689 bytes.
+38s         Normal    Pulling                   pod/sportwsb-app-66dfdd8958-jqchn    Pulling image "ghcr.io/ozdal35/caca_azure:latest"
+32s         Normal    Scheduled                 pod/sportwsb-app-66dfdd8958-7r7f9    Successfully assigned default/sportwsb-app-66dfdd8958-7r7f9 to controlplane
+32s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled up replica set sportwsb-app-66dfdd8958 from 1 to 2
+32s         Normal    SuccessfulCreate          replicaset/sportwsb-app-66dfdd8958   Created pod: sportwsb-app-66dfdd8958-7r7f9
+32s         Normal    Killing                   pod/sportwsb-app-6dff7c5875-rplpv    Stopping container sportwsb-app
+32s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled down replica set sportwsb-app-6dff7c5875 from 3 to 2
+32s         Normal    SuccessfulDelete          replicaset/sportwsb-app-6dff7c5875   Deleted pod: sportwsb-app-6dff7c5875-rplpv
+31s         Normal    Started                   pod/sportwsb-app-66dfdd8958-7r7f9    Container started
+31s         Normal    Created                   pod/sportwsb-app-66dfdd8958-7r7f9    Container created
+31s         Normal    Pulled                    pod/sportwsb-app-66dfdd8958-7r7f9    Container image "postgres:18" already present on machine and can be accessed by the pod
+30s         Normal    Pulling                   pod/sportwsb-app-66dfdd8958-7r7f9    Pulling image "ghcr.io/ozdal35/caca_azure:latest"
+29s         Normal    Started                   pod/sportwsb-app-66dfdd8958-7r7f9    Container started
+29s         Normal    Created                   pod/sportwsb-app-66dfdd8958-7r7f9    Container created
+30s         Normal    Pulled                    pod/sportwsb-app-66dfdd8958-7r7f9    Successfully pulled image "ghcr.io/ozdal35/caca_azure:latest" in 466ms (466ms including waiting). Image size: 63013689 bytes.
+24s         Normal    Killing                   pod/sportwsb-app-6dff7c5875-mhmtn    Stopping container sportwsb-app
+24s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled down replica set sportwsb-app-6dff7c5875 from 2 to 1
+24s         Normal    SuccessfulDelete          replicaset/sportwsb-app-6dff7c5875   Deleted pod: sportwsb-app-6dff7c5875-mhmtn
+23s         Normal    Started                   pod/sportwsb-app-66dfdd8958-b7p7l    Container started
+23s         Normal    Created                   pod/sportwsb-app-66dfdd8958-b7p7l    Container created
+23s         Normal    Pulled                    pod/sportwsb-app-66dfdd8958-b7p7l    Container image "postgres:18" already present on machine and can be accessed by the pod
+23s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled up replica set sportwsb-app-66dfdd8958 from 2 to 3
+23s         Normal    SuccessfulCreate          replicaset/sportwsb-app-66dfdd8958   Created pod: sportwsb-app-66dfdd8958-b7p7l
+23s         Normal    Scheduled                 pod/sportwsb-app-66dfdd8958-b7p7l    Successfully assigned default/sportwsb-app-66dfdd8958-b7p7l to node01
+22s         Normal    Started                   pod/sportwsb-app-66dfdd8958-b7p7l    Container started
+22s         Normal    Created                   pod/sportwsb-app-66dfdd8958-b7p7l    Container created
+22s         Normal    Pulled                    pod/sportwsb-app-66dfdd8958-b7p7l    Successfully pulled image "ghcr.io/ozdal35/caca_azure:latest" in 487ms (487ms including waiting). Image size: 63013689 bytes.
+22s         Normal    Pulling                   pod/sportwsb-app-66dfdd8958-b7p7l    Pulling image "ghcr.io/ozdal35/caca_azure:latest"
+16s         Normal    SuccessfulDelete          replicaset/sportwsb-app-6dff7c5875   Deleted pod: sportwsb-app-6dff7c5875-rvwt8
+16s         Normal    ScalingReplicaSet         deployment/sportwsb-app              Scaled down replica set sportwsb-app-6dff7c5875 from 1 to 0
+16s         Normal    Killing                   pod/sportwsb-app-6dff7c5875-rvwt8    Stopping container sportwsb-app

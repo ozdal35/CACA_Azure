@@ -290,9 +290,33 @@ Summary: 5 resources found in 2 files - Valid: 5, Invalid: 0, Errors: 0, Skipped
 
 ### 3.2 Multi-node cluster on Killercoda
 
-The manifests were deployed on the Killercoda Kubernetes playground (2 nodes: `controlplane` and `node01`) with `kubectl apply -f k8s/` (exact steps in `docs/KILLERCODA_STEPS.md`). The app was opened through Killercoda's *Traffic / Ports* menu on port 30517.
+The manifests were deployed on the Killercoda Kubernetes playground with `kubectl apply -f k8s/` (exact steps in `docs/KILLERCODA_STEPS.md`, full session in `docs/outputs/21_killercoda_session.txt`). The app was opened through Killercoda's *Traffic / Ports* menu on port 30517.
 
-_Output: TODO – paste `kubectl get nodes -o wide` and `kubectl get pods -o wide` here._
+```
+$ kubectl apply -f k8s/
+deployment.apps/sportwsb-app created
+service/sportwsb-app created
+secret/sportwsb-db-secret created
+deployment.apps/sportwsb-db created
+service/sportwsb-db created
+
+$ kubectl get nodes -o wide
+NAME           STATUS   ROLES           AGE   VERSION   INTERNAL-IP   ...   CONTAINER-RUNTIME
+controlplane   Ready    control-plane   27d   v1.37.1   172.30.1.2    ...   containerd://2.2.1
+node01         Ready    <none>          27d   v1.37.1   172.30.2.2    ...   containerd://2.2.1
+
+$ kubectl get pods -o wide        # ~20 s after apply
+NAME                            READY   STATUS              RESTARTS   AGE   IP       NODE
+sportwsb-app-6dff7c5875-rvwt8   0/1     Init:0/1            0          19s   <none>   node01
+sportwsb-db-685998df46-drxxw    0/1     ContainerCreating   0          19s   <none>   node01
+
+$ kubectl get pods -o wide        # ~1 min after apply
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          64s   192.168.1.8    node01
+sportwsb-db-685998df46-drxxw    1/1     Running   0          64s   192.168.1.38   node01
+```
+
+The cluster has two nodes (`controlplane` and worker `node01`, Kubernetes v1.37.1). At first the app pod is in `Init:0/1`: its `wait-for-db` init container waits until PostgreSQL accepts connections. Only then does the app start, create its tables and become `1/1 Running` (readiness probe `/health` = 200). Both images were pulled from public registries without credentials (`postgres:18` from Docker Hub, `ghcr.io/ozdal35/caca_azure:latest` from GHCR – see the `Pulled` events).
 
 [SCREENSHOT: kubectl get nodes -o wide + kubectl get pods -o wide]
 [SCREENSHOT: kubectl get svc – sportwsb-app 5000:30517/TCP]
@@ -313,29 +337,117 @@ _Output: TODO – paste local `kubectl get pods` output here._
 
 ### 4.1 Self-healing
 
-**What was done:** the running app pod was deleted manually with `kubectl delete pod sportwsb-app-…`.
-**Result:** the Deployment's ReplicaSet noticed that the number of pods (0) was lower than the desired number (1) and immediately created a new pod with a new name. The events show `Killing` for the old pod and `SuccessfulCreate` / `Scheduled` / `Pulled` / `Started` for the new one.
+**What was done:** the running **database** pod was deleted manually, to simulate a crash.
 
-_Output: TODO_
+```
+$ kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          3m5s
+sportwsb-db-685998df46-drxxw    1/1     Running   0          3m5s
+
+$ kubectl delete pod sportwsb-db-685998df46-drxxw
+pod "sportwsb-db-685998df46-drxxw" deleted from default namespace
+
+$ kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running   0          4m56s
+sportwsb-db-685998df46-7txz8    1/1     Running   0          14s
+```
+
+Events:
+
+```
+2m16s  Normal   Killing           pod/sportwsb-db-685998df46-drxxw     Stopping container postgres
+2m16s  Normal   SuccessfulCreate  replicaset/sportwsb-db-685998df46    Created pod: sportwsb-db-685998df46-7txz8
+2m16s  Normal   Scheduled         pod/sportwsb-db-685998df46-7txz8     Successfully assigned default/sportwsb-db-685998df46-7txz8 to node01
+2m16s  Normal   Pulled            pod/sportwsb-db-685998df46-7txz8     Container image "postgres:18" already present on machine
+2m16s  Normal   Started           pod/sportwsb-db-685998df46-7txz8     Container started
+2m14s  Warning  Unhealthy         pod/sportwsb-app-6dff7c5875-rvwt8    Readiness probe failed: HTTP probe failed with statuscode: 500
+```
+
+**Result:** the ReplicaSet `sportwsb-db-685998df46` saw 0 running pods instead of the desired 1 and immediately created a replacement (`…-7txz8`, AGE 14 s) – in the same second as the old pod was stopped. The Service `sportwsb-db` kept the same name and ClusterIP, so the app reconnected automatically. During the few seconds without a database the app's **readiness probe** (`/health`) returned 500, so Kubernetes temporarily took the app pod out of the Service instead of sending users to a broken pod; the liveness probe (`/version`) did not restart it, and the app pod kept running (RESTARTS 0).
+
+Note: the database uses an `emptyDir` volume, so the new database pod started **empty** – data does not survive a pod deletion. The app creates its tables and sample products only at startup, so the product list was restored when the app pods were recreated during the rolling update (4.3). In production the database would use a PersistentVolumeClaim (or a managed database such as Render PostgreSQL in part 2).
 
 [SCREENSHOT: kubectl get pods → delete pod → kubectl get pods (new pod name, small AGE)]
 
 ### 4.2 Scaling
 
-**What was done:** `kubectl scale deployment sportwsb-app --replicas=3`.
-**Result:** two additional pods were created and scheduled across the nodes. The Service automatically added the new pods as endpoints (`kubectl describe service` / `kubectl get endpoints` show 3 `IP:5000` entries), so traffic on NodePort 30517 is load-balanced between them. Events: `ScalingReplicaSet … Scaled up replica set … to 3`.
+**What was done:** the app was scaled from 1 to 3 replicas.
 
-_Output: TODO_
+```
+$ kubectl scale deployment sportwsb-app --replicas=3
+deployment.apps/sportwsb-app scaled
 
-[SCREENSHOT: kubectl get pods -o wide – 3 app pods]
-[SCREENSHOT: kubectl describe service sportwsb-app + kubectl get endpoints sportwsb-app]
+$ kubectl get pods -o wide
+NAME                            READY   STATUS     RESTARTS   AGE     IP              NODE
+sportwsb-app-6dff7c5875-mhmtn   0/1     Init:0/1   0          10s     <none>          controlplane
+sportwsb-app-6dff7c5875-rplpv   1/1     Running    0          10s     192.168.1.57    node01
+sportwsb-app-6dff7c5875-rvwt8   1/1     Running    0          5m54s   192.168.1.8     node01
+sportwsb-db-685998df46-7txz8    1/1     Running    0          72s     192.168.1.200   node01
+
+$ kubectl describe service sportwsb-app
+Selector:                 app=sportwsb-app
+Type:                     NodePort
+IP:                       10.97.132.113
+Port:                     <unset>  5000/TCP
+TargetPort:               5000/TCP
+NodePort:                 <unset>  30517/TCP
+Endpoints:                192.168.1.8:5000,192.168.1.57:5000
+```
+
+Events:
+
+```
+74s  Normal  ScalingReplicaSet  deployment/sportwsb-app             Scaled up replica set sportwsb-app-6dff7c5875 from 1 to 3
+74s  Normal  SuccessfulCreate   replicaset/sportwsb-app-6dff7c5875  Created pod: sportwsb-app-6dff7c5875-rplpv
+74s  Normal  SuccessfulCreate   replicaset/sportwsb-app-6dff7c5875  Created pod: sportwsb-app-6dff7c5875-mhmtn
+74s  Normal  Scheduled          pod/sportwsb-app-6dff7c5875-mhmtn   Successfully assigned default/sportwsb-app-6dff7c5875-mhmtn to controlplane
+74s  Normal  Scheduled          pod/sportwsb-app-6dff7c5875-rplpv   Successfully assigned default/sportwsb-app-6dff7c5875-rplpv to node01
+```
+
+**Result:** the ReplicaSet created two new pods and the scheduler spread them over **both nodes** (`node01` and `controlplane`). The new pod on `controlplane` first had to download the images (that node had not run them before), so at the moment of `describe service` it was still in `Init:0/1`. The Service's `Endpoints` therefore listed only the **2 ready pods** – a pod is added to the load balancer only after its readiness probe succeeds, so users never reach a pod that is still starting. A few seconds later the third pod was Running (event `Started` at 45 s) and became the third endpoint. Traffic on NodePort 30517 is load-balanced across all ready pods.
+
+[SCREENSHOT: kubectl get pods -o wide – 3 app pods on 2 nodes]
+[SCREENSHOT: kubectl describe service sportwsb-app (NodePort 30517, Endpoints)]
 
 ### 4.3 Rolling update
 
-**What was done:** `kubectl set env deployment/sportwsb-app APP_VERSION=2.0`, followed by `kubectl rollout status`, `kubectl rollout history` and `kubectl get rs`.
-**Result:** the change in the pod template created a new ReplicaSet (revision 2). Because of `maxSurge: 1, maxUnavailable: 0`, Kubernetes started one new pod at a time and removed an old pod only after the new one passed its readiness probe, so the app was available during the whole update. At the end the old ReplicaSet had 0 pods and the new one 3; the page footer showed "version 2.0". Events show alternating `Scaled up replica set <new>` / `Scaled down replica set <old>`.
+**What was done:** the app version was changed while 3 replicas were running.
 
-_Output: TODO_
+```
+$ kubectl set env deployment/sportwsb-app APP_VERSION=2.0
+deployment.apps/sportwsb-app env updated
+
+$ kubectl rollout status deployment/sportwsb-app
+Waiting for deployment "sportwsb-app" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "sportwsb-app" rollout to finish: 1 old replicas are pending termination...
+deployment "sportwsb-app" successfully rolled out
+
+$ kubectl get pods
+NAME                            READY   STATUS    RESTARTS   AGE
+sportwsb-app-66dfdd8958-7r7f9   1/1     Running   0          20s
+sportwsb-app-66dfdd8958-b7p7l   1/1     Running   0          11s
+sportwsb-app-66dfdd8958-jqchn   1/1     Running   0          28s
+sportwsb-db-685998df46-7txz8    1/1     Running   0          2m4s
+```
+
+Events (old ReplicaSet `6dff7c5875` = version 1.0, new ReplicaSet `66dfdd8958` = version 2.0):
+
+```
+40s  ScalingReplicaSet  Scaled up replica set sportwsb-app-66dfdd8958 from 0 to 1
+32s  ScalingReplicaSet  Scaled up replica set sportwsb-app-66dfdd8958 from 1 to 2
+32s  ScalingReplicaSet  Scaled down replica set sportwsb-app-6dff7c5875 from 3 to 2
+32s  Killing            pod/sportwsb-app-6dff7c5875-rplpv  Stopping container sportwsb-app
+24s  ScalingReplicaSet  Scaled down replica set sportwsb-app-6dff7c5875 from 2 to 1
+23s  ScalingReplicaSet  Scaled up replica set sportwsb-app-66dfdd8958 from 2 to 3
+16s  ScalingReplicaSet  Scaled down replica set sportwsb-app-6dff7c5875 from 1 to 0
+16s  Killing            pod/sportwsb-app-6dff7c5875-rvwt8  Stopping container sportwsb-app
+```
+
+**Result:** changing an environment variable changes the pod template, so the Deployment created a new ReplicaSet (`66dfdd8958`, revision 2) and moved the pods to it step by step. The events show exactly the configured strategy `maxSurge: 1, maxUnavailable: 0`: first one **extra** new pod was started (3 old + 1 new), and an old pod was stopped only **after** a new pod was ready; this repeated until the old ReplicaSet was scaled down to 0. There were never fewer than 3 ready pods, so the application stayed available during the whole update (zero downtime). The whole rollout took about 25 seconds. All new pod names start with `sportwsb-app-66dfdd8958-`, and the page footer shows "version 2.0".
+
+_`kubectl rollout history` / `kubectl get rs` / `kubectl get endpoints`: TODO – paste if run._
 
 [SCREENSHOT: kubectl rollout status – "successfully rolled out"]
 [SCREENSHOT: kubectl rollout history (2 revisions) + kubectl get rs]
