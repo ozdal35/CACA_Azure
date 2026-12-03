@@ -23,3 +23,7 @@ crash.log
 
 # Build output
 submission.zip
+
+# Saved terraform plans can contain secrets
+tfplan
+*.tfplan
