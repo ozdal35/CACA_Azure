@@ -1,0 +1,102 @@
+render_env_group.app: Refreshing state... [id=evg-dc8f7g7avr4c73bijf2g]
+render_postgres.db: Refreshing state... [id=dpg-dc8eun6c6qcc73eqlb3g-a]
+render_web_service.app: Refreshing state... [id=srv-dc8f7gfavr4c73bijg50]
+render_env_group_link.app: Refreshing state...
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # render_env_group.app will be destroyed
+  - resource "render_env_group" "app" {
+      - env_vars = {
+          - "APP_VERSION" = {
+              - generate_value = false -> null
+              - value          = (sensitive value) -> null
+            },
+        } -> null
+      - id       = "evg-dc8f7g7avr4c73bijf2g" -> null
+      - name     = "sportwsb-app-env" -> null
+    }
+
+  # render_env_group_link.app will be destroyed
+  - resource "render_env_group_link" "app" {
+      - env_group_id = "evg-dc8f7g7avr4c73bijf2g" -> null
+      - service_ids  = [
+          - "srv-dc8f7gfavr4c73bijg50",
+        ] -> null
+    }
+
+  # render_postgres.db will be destroyed
+  - resource "render_postgres" "db" {
+      - connection_info           = (sensitive value) -> null
+      - database_name             = "sportwsb_pgdb" -> null
+      - database_user             = "sportwsb_pgdb_user" -> null
+      - high_availability_enabled = false -> null
+      - id                        = "dpg-dc8eun6c6qcc73eqlb3g-a" -> null
+      - ip_allow_list             = [] -> null
+      - name                      = "sportwsb-pgdb" -> null
+      - plan                      = "free" -> null
+      - region                    = "frankfurt" -> null
+      - role                      = "primary" -> null
+      - version                   = "18" -> null
+    }
+
+  # render_web_service.app will be destroyed
+  - resource "render_web_service" "app" {
+      - env_vars                      = {
+          - "DATABASE_URL" = {
+              - generate_value = false -> null
+              - value          = (sensitive value) -> null
+            },
+          - "PORT" = {
+              - generate_value = false -> null
+              - value          = (sensitive value) -> null
+            },
+        } -> null
+      - health_check_path             = "/health" -> null
+      - id                            = "srv-dc8f7gfavr4c73bijg50" -> null
+      - maintenance_mode              = {
+          - enabled = false -> null
+          - uri     = "" -> null
+        } -> null
+      - name                          = "sportwsb-app" -> null
+      - notification_override         = {
+          - notifications_to_send         = "default" -> null
+          - preview_notifications_enabled = "default" -> null
+        } -> null
+      - plan                          = "free" -> null
+      - previews                      = {
+          - generation = "off" -> null
+        } -> null
+      - pull_request_previews_enabled = false -> null
+      - region                        = "frankfurt" -> null
+      - root_directory                = "" -> null
+      - runtime_source                = {
+          - image = {
+              - image_url = "ghcr.io/ozdal35/caca_azure" -> null
+              - tag       = "latest" -> null
+            } -> null
+        } -> null
+      - slug                          = "sportwsb-app" -> null
+      - url                           = "https://sportwsb-app.onrender.com" -> null
+    }
+
+Plan: 0 to add, 0 to change, 4 to destroy.
+
+Changes to Outputs:
+  - database_id           = "dpg-dc8eun6c6qcc73eqlb3g-a" -> null
+  - database_internal_url = (sensitive value) -> null
+  - database_name         = "sportwsb-pgdb" -> null
+  - env_group_id          = "evg-dc8f7g7avr4c73bijf2g" -> null
+  - service_id            = "srv-dc8f7gfavr4c73bijg50" -> null
+  - service_url           = "https://sportwsb-app.onrender.com" -> null
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: tfplan-destroy
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "tfplan-destroy"

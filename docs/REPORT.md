@@ -232,9 +232,30 @@ A final `terraform plan` reports "No changes. Your infrastructure matches the co
 
 `terraform destroy` removes every resource listed in the state file, in the reverse order of dependencies (env group link first, then the web service and env group, and finally the database).
 
-_Destroy output: TODO – filled in at the end of the lab._
+First a destroy plan was created and reviewed (`terraform plan -destroy -out=tfplan-destroy`), then applied (`docs/outputs/18_*`, `19_*`):
 
-[SCREENSHOT: terraform destroy – "Destroy complete! Resources: 2 destroyed."]
+```
+  # render_env_group.app will be destroyed
+  # render_env_group_link.app will be destroyed
+  # render_postgres.db will be destroyed
+  # render_web_service.app will be destroyed
+Plan: 0 to add, 0 to change, 4 to destroy.
+
+render_env_group_link.app: Destroying...
+render_env_group_link.app: Destruction complete after 0s
+render_env_group.app: Destroying... [id=evg-dc8f7g7avr4c73bijf2g]
+render_web_service.app: Destroying... [id=srv-dc8f7gfavr4c73bijg50]
+render_env_group.app: Destruction complete after 0s
+render_web_service.app: Destruction complete after 1s
+render_postgres.db: Destroying... [id=dpg-dc8eun6c6qcc73eqlb3g-a]
+render_postgres.db: Destruction complete after 0s
+
+Apply complete! Resources: 0 added, 0 changed, 4 destroyed.
+```
+
+The order follows the dependencies in reverse: the link first, the database last (the web service depended on it). Afterwards `terraform state list` is empty, the Render API returns `[]` for services, PostgreSQL instances and env groups, and the old URL returns HTTP 404 (`docs/outputs/20_after_destroy_checks.txt`).
+
+[SCREENSHOT: terraform destroy – "Plan: 0 to add, 0 to change, 4 to destroy" and "Resources: 0 added, 0 changed, 4 destroyed."]
 [SCREENSHOT: Render Dashboard – empty workspace]
 
 ---

@@ -1,0 +1,10 @@
+render_env_group_link.app: Destroying...
+render_env_group_link.app: Destruction complete after 0s
+render_env_group.app: Destroying... [id=evg-dc8f7g7avr4c73bijf2g]
+render_web_service.app: Destroying... [id=srv-dc8f7gfavr4c73bijg50]
+render_env_group.app: Destruction complete after 0s
+render_web_service.app: Destruction complete after 1s
+render_postgres.db: Destroying... [id=dpg-dc8eun6c6qcc73eqlb3g-a]
+render_postgres.db: Destruction complete after 0s
+
+Apply complete! Resources: 0 added, 0 changed, 4 destroyed.

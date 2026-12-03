@@ -1,0 +1,14 @@
+$ terraform state list
+(empty)
+
+$ curl -s -H "Authorization: Bearer <RENDER_API_KEY>" https://api.render.com/v1/services
+[]
+
+$ curl -s -H "Authorization: Bearer <RENDER_API_KEY>" https://api.render.com/v1/postgres
+[]
+
+$ curl -s https://api.render.com/v1/env-groups
+[]
+
+$ curl -s -o /dev/null -w "%{http_code}" https://sportwsb-app.onrender.com/health
+404
